@@ -14,7 +14,7 @@ MCP server giving read-write access to Microsoft Intune device properties and En
 npm run build        # tsc -> dist/
 npm run dev          # tsc --watch
 npm test             # vitest run (all tests)
-npm start            # run stdio server (requires prior `npm run auth`)
+npm start            # run stdio server (sign in via connect_intune tool or `npm run auth`)
 npm run start:http   # run HTTP/Streamable server (default port 3001, --port N to override)
 npm run auth         # interactive device-code sign-in, caches token
 ```
@@ -43,7 +43,7 @@ Require a prior `npm run auth` and a built `dist/`:
 
 Request flow: **MCP client → tool handler → `GraphClient` → Microsoft Graph**.
 
-- [src/index.ts](src/index.ts) — entry point. Chooses transport: stdio by default, HTTP if `--http` or `TRANSPORT=http`. Stdio requires a cached account (fails fast telling the user to run `npm run auth`).
+- [src/index.ts](src/index.ts) — entry point. Chooses transport: stdio by default, HTTP if `--http` or `TRANSPORT=http`. Stdio starts even with no cached account; sign-in happens via the `connect_intune` tool (see `src/connection.ts`, `src/tools/connect.ts`; stdio-only, registered when `auth.connection` is passed). `npm run auth` still works and is picked up on the next tool call.
 - [src/server.ts](src/server.ts) — `createMcpServer(pkg, auth)` factory. Constructs one `GraphClient` and calls each `registerXxxTools(server, graph)`; `registerCompoundTools` is wired in last. **This is where every tool module is wired in.** In HTTP mode it also registers an `authenticate` tool (only when `auth.startAuth` is provided).
 - [src/graph.ts](src/graph.ts) — `GraphClient`, the sole HTTP layer. Every Graph call goes through it. Provides `get/post/patch/put/delete` for `v1.0` and `*Beta` variants for the beta endpoint. Handles: retries (3x on 401/429/5xx with exponential backoff, honoring `Retry-After`; re-fetches token on 401), 30s timeout, and cursor-based pagination (`getAll`/`getAllBeta` return `{items, hasMore, nextCursor}`; cursor is a base64url-encoded `nextLink`, capped at `MAX_PAGE_SIZE=100`/`MAX_PAGES=10`). Throws `GraphError` (carries `status`).
 - [src/auth.ts](src/auth.ts) — `AuthManager`, MSAL public-client device-code flow. Token cache at `~/.intune-mcp-write/token-cache.json` (mode 0600). `SCOPES` array is the single source of truth for required Graph permissions.

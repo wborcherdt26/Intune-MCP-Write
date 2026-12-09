@@ -7,6 +7,8 @@ import { registerUserOperationTools } from "./tools/user-operations.js";
 import { registerBulkOperationTools } from "./tools/bulk-operations.js";
 import { registerCompoundTools } from "./tools/compound.js";
 import { registerGenericTools } from "./tools/generic.js";
+import { registerConnectTools } from "./tools/connect.js";
+import type { ConnectionManager } from "./connection.js";
 
 export interface PackageInfo {
   name: string;
@@ -17,6 +19,8 @@ export interface AuthContext {
   getToken: () => Promise<string>;
   getActor: () => string | undefined;
   startAuth?: () => Promise<string>;
+  /** stdio only: in-process device-code sign-in (connect_intune). */
+  connection?: ConnectionManager;
 }
 
 export function createMcpServer(pkg: PackageInfo, auth: AuthContext): McpServer {
@@ -45,6 +49,8 @@ export function createMcpServer(pkg: PackageInfo, auth: AuthContext): McpServer 
       }
     );
   }
+
+  if (auth.connection) registerConnectTools(server, auth.connection);
 
   registerDevicePropertyTools(server, graph);
   registerGroupMembershipTools(server, graph);

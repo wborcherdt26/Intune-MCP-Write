@@ -4,6 +4,36 @@ Record of changes, decisions, and releases for the Intune Admin MCP Server (writ
 
 ---
 
+## 2026-12-09 — v1.8.0: `connect_intune` In-Chat Sign-In (stdio)
+
+### Summary
+
+Adds an in-process device-code sign-in for the stdio transport, mirroring `connect_exchange` in
+Exchange MCP Write. Previously the stdio server exited at startup if no token was cached, so
+Claude Desktop users had to run `npm run auth` in a terminal first.
+
+### New tools _(stdio only)_
+
+- **`connect_intune`** — starts MSAL device-code sign-in and returns the code + URL; reports
+  "already connected" if an account is present. Retry your tool after signing in.
+- **`intune_connection_status`** — shows the signed-in account or the pending device code.
+- **`cancel_intune_connect`** — aborts a pending sign-in (sets `cancel` on the MSAL request).
+
+### Changes
+
+- **`src/connection.ts`** (new) — `ConnectionManager` holds the single stdio account, the pending
+  device-code flow, and `getToken()`; re-checks the token cache so a separate `npm run auth` is
+  picked up without a restart.
+- **`src/index.ts`** — stdio no longer exits when no cached account exists; tool calls return
+  "Not connected to Intune. Run connect_intune" until signed in.
+- **`src/server.ts`** — `AuthContext.connection` (optional); connect tools register only when set.
+- **`src/auth.ts`** — `authenticate()` takes an optional handle exposing the device-code request for cancel.
+- **`src/tools/shared.ts`** — 401 message now points at `connect_intune`.
+- HTTP mode unchanged (keeps per-session `authenticate`). Same token cache and scopes as before.
+- Tests: `connect.test.ts` (3 new; 181 total).
+
+---
+
 ## 2026-09-16 — v1.7.0: Dynamic Membership Rule Editing
 
 ### Summary

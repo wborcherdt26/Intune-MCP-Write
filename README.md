@@ -53,6 +53,8 @@ npm run auth
 
 Follow the device code prompt to sign in with your Microsoft account.
 
+> **Stdio mode alternative:** this step is optional. If you start the stdio server with no cached token, ask Claude to run the `connect_intune` tool — it returns a device code to enter at https://microsoft.com/devicelogin, then you retry your request. The token is cached, so you only need to do this again when the refresh token expires.
+
 ### 4. Run
 
 **Stdio mode** (for MCP clients like Claude Desktop):
@@ -85,6 +87,16 @@ Add to your Claude Desktop config (`claude_desktop_config.json`):
 ```
 
 ## Tools
+
+### Connection (stdio only)
+
+| Tool | Description |
+|------|-------------|
+| `connect_intune` | Sign in via device code (returns the code + URL); reports if already connected |
+| `intune_connection_status` | Show who is signed in, or the pending device code |
+| `cancel_intune_connect` | Abort an in-progress sign-in |
+
+> HTTP mode keeps its per-session `authenticate` tool instead.
 
 ### Device Read Operations
 
@@ -188,6 +200,7 @@ src/
   server.ts             MCP server factory, registers all tool modules
   graph.ts              GraphClient (GET/POST/PATCH/PUT/DELETE with retries, pagination)
   auth.ts               AuthManager (MSAL device-code flow, token cache)
+  connection.ts         ConnectionManager (stdio in-process sign-in state for connect_intune)
   auth-cli.ts           CLI for interactive sign-in
   http.ts               Express-based HTTP/Streamable transport
   logger.ts             JSON file logger with rotation
@@ -198,6 +211,7 @@ src/
     user-operations.ts    User search and primary user management
     bulk-operations.ts    Bulk sync, rename, and group add tools
     compound.ts           Compound overview tools (device/group overview + search-and-expand)
+    connect.ts            connect_intune / intune_connection_status / cancel_intune_connect
     shared.ts             Error formatting, compact/full formatting, and shared helpers
   __tests__/
     graph.test.ts         GraphClient unit tests
@@ -209,6 +223,7 @@ src/
     user-operations.test.ts  User operation tool tests
     bulk-operations.test.ts   Bulk operation tool tests
     compound.test.ts      Compound overview tool tests
+    connect.test.ts       connect_intune sign-in tool tests
 scripts/
   validate-live.mjs       Read-only live validation against a real tenant
   validate-mcp-client.mjs End-to-end MCP client test (spawns the server over stdio)

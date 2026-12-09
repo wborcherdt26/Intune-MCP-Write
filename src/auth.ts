@@ -83,7 +83,8 @@ export class AuthManager {
   }
 
   async authenticate(
-    onDeviceCode: (message: string) => void
+    onDeviceCode: (message: string) => void,
+    handle?: { request?: DeviceCodeRequest }
   ): Promise<AccountInfo> {
     const app = await this.getApp();
 
@@ -93,6 +94,9 @@ export class AuthManager {
         onDeviceCode(response.message);
       },
     };
+
+    // Expose the request so callers can abort the poll by setting `request.cancel = true`.
+    if (handle) handle.request = request;
 
     const result = await app.acquireTokenByDeviceCode(request);
     if (!result?.account) {

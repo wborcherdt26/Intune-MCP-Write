@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { AuthManager } from "./auth.js";
+import { ConnectionManager } from "./connection.js";
 import { createMcpServer } from "./server.js";
 import { startHttpServer } from "./http.js";
 import { closeLogger, logger } from "./logger.js";
@@ -45,17 +46,15 @@ if (useHttp) {
   process.on("SIGTERM", () => shutdown(httpShutdown));
 } else {
   const authManager = new AuthManager();
-  const account = await authManager.getFirstAccount();
-  if (!account) {
-    console.error(
-      'No cached credentials found. Run "npm run auth" to sign in first.'
-    );
-    process.exit(1);
-  }
+  // No cached account is no longer fatal: the server starts and the user signs in with
+  // the connect_intune tool (device code) instead of a separate `npm run auth`.
+  const connection = new ConnectionManager(authManager);
+  await connection.init();
 
   const server = createMcpServer(pkg, {
-    getToken: () => authManager.getAccessToken(account),
-    getActor: () => account.username ?? undefined,
+    getToken: () => connection.getToken(),
+    getActor: () => connection.getActor(),
+    connection,
   });
   const transport = new StdioServerTransport();
   await server.connect(transport);
